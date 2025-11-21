@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Pilihan Ganda AI Interaktif</title>
+    <!-- Penggunaan Tailwind CSS untuk styling cepat dan responsif (disarankan untuk penampilan modern) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Mengatur font dasar dan latar belakang */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Warna latar belakang sangat terang */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Menjaga konten di atas */
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Styling Card Kontainer Kuis */
+        #quiz-container {
+            width: 100%;
+            max-width: 600px;
+            background-color: white;
+            border-radius: 1rem; /* Sudut membulat */
+            box-shadow: 0 10px 25px rgba(0, 50, 100, 0.1); /* Bayangan lembut biru */
+            padding: 2.5rem 1.5rem;
+            opacity: 1;
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        /* Animasi transisi antar soal */
+        .fade-out {
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        .fade-in {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Styling Judul dan Info */
+        h1 {
+            color: #1e3a8a; /* Biru tua */
+        }
+
+        /* Styling Opsi Jawaban */
+        .option-label {
+            display: block;
+            background-color: #f7f9fd; /* Warna latar belakang opsi sedikit biru muda */
+            border: 1px solid #d1d5db;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            font-weight: 500;
+        }
+
+        .option-label:hover {
+            background-color: #e0f2fe; /* Hover warna biru muda */
+            border-color: #3b82f6; /* Border biru cerah */
+        }
+
+        /* Menyembunyikan radio button bawaan */
+        .option-input {
+            display: none;
+        }
+
+        /* Styling Opsi Jawaban yang Dipilih */
+        .option-input:checked + .option-label {
+            background-color: #93c5fd; /* Biru terang untuk yang dipilih */
+            border-color: #1d4ed8; /* Border biru lebih gelap */
+            color: #1e40af; /* Teks biru gelap */
+            font-weight: 600;
+            box-shadow: 0 2px 5px rgba(29, 78, 175, 0.2);
+        }
+
+        /* Styling Tombol Navigasi */
+        .nav-button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .nav-button:disabled {
+            background-color: #d1d5db !important;
+            color: #6b7280 !important;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .primary-button {
+            background-color: #3b82f6; /* Biru Primer */
+            color: white;
+        }
+
+        .primary-button:not(:disabled):hover {
+            background-color: #2563eb; /* Biru lebih gelap saat hover */
+            transform: translateY(-1px);
+        }
+
+        .secondary-button {
+            background-color: #e5e7eb; /* Abu-abu terang */
+            color: #1f2937;
+        }
+
+        .secondary-button:not(:disabled):hover {
+            background-color: #d1d5db;
+            transform: translateY(-1px);
+        }
+
+        /* Styling Hasil Akhir */
+        #results {
+            text-align: center;
+        }
+        #final-score {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #10b981; /* Hijau cerah untuk skor bagus */
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .score-info {
+            font-size: 1.125rem;
+            color: #4b5563;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer utama kuis -->
+    <div id="quiz-container">
+        <!-- Header: Judul dan Indikator Soal -->
+        <header class="mb-6 border-b pb-4">
+            <h1 class="text-3xl font-bold mb-2">Kuis Dasar-Dasar Kecerdasan Buatan (AI)</h1>
+            <p id="question-index" class="text-lg font-medium text-gray-600">Soal 1 dari 10</p>
+        </header>
+
+        <!-- Bagian Soal (akan diperbarui oleh JavaScript) -->
+        <div id="question-area" class="min-h-[250px] transition-all duration-300 ease-in-out">
+            <!-- Isi soal akan dirender di sini -->
+        </div>
+
+        <!-- Bagian Navigasi (Tombol) -->
+        <div id="navigation" class="mt-8 flex justify-between gap-4">
+            <button id="prev-button" class="nav-button secondary-button w-full sm:w-auto" disabled>
+                &larr; Sebelumnya
+            </button>
+            <button id="next-button" class="nav-button primary-button w-full sm:w-auto">
+                Selanjutnya &rarr;
+            </button>
+        </div>
+
+        <!-- Bagian Hasil Akhir (Awalnya tersembunyi) -->
+        <div id="results" class="hidden">
+            <h2 class="text-3xl font-bold text-blue-700 mb-4">Kuis Selesai!</h2>
+            <p class="score-info">Selamat, Anda telah menyelesaikan kuis.</p>
+            <div id="final-score"></div>
+            <p class="score-info">Semoga hasil Anda memuaskan!</p>
+            <button onclick="location.reload()" class="nav-button primary-button mt-6">
+                Ulangi Kuis
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Array berisi 10 soal pilihan ganda tentang AI
+        const quizData = [
+            {
+                question: "Apa definisi paling mendasar dari Kecerdasan Buatan (AI)?",
+                options: {
+                    A: "Sebuah program komputer yang dapat menyimpan data dalam jumlah besar.",
+                    B: "Sebuah teknologi yang memungkinkan komputer meniru kecerdasan dan kemampuan manusia.",
+                    C: "Sebuah sistem yang hanya digunakan untuk analisis data dan statistik.",
+                    D: "Bahasa pemrograman yang digunakan untuk membuat aplikasi modern."
+                },
+                answer: "B" // Kunci jawaban: B
+            },
+            {
+                question: "Manakah dari subbidang berikut yang berfokus pada pelatihan model dengan data untuk membuat prediksi atau keputusan tanpa diprogram secara eksplisit?",
+                options: {
+                    A: "Natural Language Processing (NLP)",
+                    B: "Robotics",
+                    C: "Machine Learning (ML)",
+                    D: "Expert Systems"
+                },
+                answer: "C"
+            },
+            {
+                question: "Apa nama tes yang dirancang untuk menentukan apakah sebuah mesin dapat menunjukkan perilaku cerdas yang setara atau tidak dapat dibedakan dari manusia?",
+                options: {
+                    A: "The Turing Test",
+                    B: "The Von Neumann Test",
+                    C: "The Deep Learning Test",
+                    D: "The AlphaGo Test"
+                },
+                answer: "A"
+            },
+            {
+                question: "Jaringan saraf tiruan (Artificial Neural Network/ANN) didasarkan pada struktur apa?",
+                options: {
+                    A: "Papan sirkuit komputer",
+                    B: "Jaringan komunikasi internet",
+                    C: "Struktur otak dan sistem saraf biologis",
+                    D: "Algoritma pencarian linier"
+                },
+                answer: "C"
+            },
+            {
+                question: "Dalam Machine Learning, apa yang dimaksud dengan 'Pelatihan Terpantau' (Supervised Learning)?",
+                options: {
+                    A: "Model dilatih menggunakan data tanpa label.",
+                    B: "Model dilatih menggunakan data yang telah diberi label (input dan output yang benar).",
+                    C: "Model belajar melalui interaksi dan sistem hadiah/hukuman (reward/penalty).",
+                    D: "Model hanya digunakan untuk mengelompokkan data (clustering)."
+                },
+                answer: "B"
+            },
+            {
+                question: "Manakah contoh penerapan AI dalam bidang Natural Language Processing (NLP)?",
+                options: {
+                    A: "Sistem pengenal wajah (Face Recognition)",
+                    B: "Mobil tanpa pengemudi (Self-driving cars)",
+                    C: "Asisten suara digital (seperti Siri atau Google Assistant)",
+                    D: "Sistem rekomendasi film di layanan streaming"
+                },
+                answer: "C"
+            },
+            {
+                question: "Apa nama konsep AI di mana mesin memiliki kemampuan kognitif yang sama dengan manusia, atau bahkan melebihi manusia?",
+                options: {
+                    A: "Weak AI (Narrow AI)",
+                    B: "General AI (Strong AI)",
+                    C: "Applied AI",
+                    D: "Algorithmic AI"
+                },
+                answer: "B"
+            },
+            {
+                question: "Model Deep Learning umumnya menggunakan banyak lapisan (layers) neuron. Apa keunggulan utama dari penggunaan banyak lapisan ini?",
+                options: {
+                    A: "Membuat model lebih cepat untuk dilatih.",
+                    B: "Memungkinkan model untuk belajar representasi data yang semakin kompleks dan abstrak.",
+                    C: "Mengurangi kebutuhan akan data pelatihan.",
+                    D: "Hanya bekerja dengan data gambar."
+                },
+                answer: "B"
+            },
+            {
+                question: "Apa tujuan utama dari 'Reinforcement Learning'?",
+                options: {
+                    A: "Mengklasifikasikan data baru ke dalam kategori yang sudah ada.",
+                    B: "Mengelompokkan data serupa menjadi satu tanpa panduan.",
+                    C: "Melatih agen untuk mengambil serangkaian keputusan untuk memaksimalkan 'reward' (hadiah) dalam lingkungan tertentu.",
+                    D: "Mengubah teks menjadi ucapan (Speech Synthesis)."
+                },
+                answer: "C"
+            },
+            {
+                question: "Jika model AI mampu mengidentifikasi objek (misalnya, kucing, anjing, mobil) dalam sebuah gambar, ini termasuk dalam bidang AI apa?",
+                options: {
+                    A: "Predictive Analytics",
+                    B: "Reinforcement Learning",
+                    C: "Computer Vision",
+                    D: "Robotics"
+                },
+                answer: "C"
+            }
+        ];
+
+        let currentQuestionIndex = 0; // Melacak soal yang sedang ditampilkan (dimulai dari 0)
+        let userAnswers = {}; // Objek untuk menyimpan jawaban pengguna, format: {0: 'A', 1: 'C', ...}
+
+        const quizContainer = document.getElementById('quiz-container');
+        const questionArea = document.getElementById('question-area');
+        const questionIndexElement = document.getElementById('question-index');
+        const prevButton = document.getElementById('prev-button');
+        const nextButton = document.getElementById('next-button');
+        const resultsArea = document.getElementById('results');
+        const navigationArea = document.getElementById('navigation');
+
+        // Fungsi utama untuk menampilkan soal berdasarkan indeks
+        function renderQuestion(index) {
+            // 1. Tambahkan kelas fade-out untuk transisi keluar
+            questionArea.classList.add('fade-out');
+
+            setTimeout(() => {
+                // Hapus konten saat ini
+                questionArea.innerHTML = '';
+
+                // Dapatkan data soal
+                const questionData = quizData[index];
+                
+                // Perbarui indeks soal di header
+                questionIndexElement.textContent = `Soal ${index + 1} dari ${quizData.length}`;
+
+                // Buat elemen pertanyaan
+                const questionElement = document.createElement('p');
+                questionElement.className = 'text-xl font-semibold mb-6 text-gray-800';
+                questionElement.textContent = `${index + 1}. ${questionData.question}`;
+                questionArea.appendChild(questionElement);
+
+                // Buat elemen div untuk opsi jawaban
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = 'options-container';
+
+                // Iterasi melalui opsi jawaban
+                Object.keys(questionData.options).forEach(key => {
+                    const value = questionData.options[key];
+
+                    // Buat elemen input (radio button)
+                    const input = document.createElement('input');
+                    input.type = 'radio';
+                    input.name = `question-${index}`;
+                    input.value = key;
+                    input.id = `q${index}-option-${key}`;
+                    input.className = 'option-input';
+                    
+                    // Cek apakah opsi ini pernah dipilih pengguna
+                    if (userAnswers[index] === key) {
+                        input.checked = true;
+                    }
+                    
+                    // Tambahkan event listener untuk menyimpan jawaban saat dipilih
+                    input.addEventListener('change', (e) => {
+                        userAnswers[index] = e.target.value;
+                    });
+
+                    // Buat elemen label (tampilan opsi)
+                    const label = document.createElement('label');
+                    label.htmlFor = `q${index}-option-${key}`;
+                    label.className = 'option-label';
+                    label.innerHTML = `<span class="font-bold text-blue-600 mr-3">${key}.</span> ${value}`;
+
+                    optionsDiv.appendChild(input);
+                    optionsDiv.appendChild(label);
+                });
+
+                questionArea.appendChild(optionsDiv);
+                
+                // Perbarui status tombol navigasi
+                updateNavigationButtons();
+
+                // 2. Hapus fade-out dan tambahkan fade-in untuk transisi masuk
+                questionArea.classList.remove('fade-out');
+                questionArea.classList.add('fade-in');
+
+            }, 300); // Tunggu 300ms agar animasi fade-out selesai
+        }
+
+        // Fungsi untuk memperbarui status tombol "Sebelumnya" dan "Selanjutnya"
+        function updateNavigationButtons() {
+            // Tombol Sebelumnya
+            prevButton.disabled = currentQuestionIndex === 0;
+
+            // Tombol Selanjutnya (menjadi 'Selesai' di soal terakhir)
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextButton.textContent = 'Selesai & Lihat Skor';
+                nextButton.classList.remove('primary-button');
+                nextButton.classList.add('bg-green-500', 'hover:bg-green-600'); // Ganti warna menjadi hijau untuk tombol Selesai
+            } else {
+                nextButton.textContent = 'Selanjutnya \u2192'; // Unicode untuk panah kanan
+                nextButton.classList.add('primary-button');
+                nextButton.classList.remove('bg-green-500', 'hover:bg-green-600');
+            }
+        }
+
+        // Handler untuk tombol "Selanjutnya"
+        nextButton.addEventListener('click', () => {
+            // Jika ini soal terakhir, hitung skor
+            if (currentQuestionIndex === quizData.length - 1) {
+                showResults();
+            } else {
+                // Pindah ke soal berikutnya
+                currentQuestionIndex++;
+                renderQuestion(currentQuestionIndex);
+            }
+        });
+
+        // Handler untuk tombol "Sebelumnya"
+        prevButton.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion(currentQuestionIndex);
+            }
+        });
+
+        // Fungsi untuk menghitung dan menampilkan hasil akhir
+        function showResults() {
+            let score = 0;
+            const totalQuestions = quizData.length;
+
+            // Hitung skor
+            quizData.forEach((item, index) => {
+                // Bandingkan jawaban pengguna dengan kunci jawaban
+                if (userAnswers[index] === item.answer) {
+                    score++;
+                }
+            });
+
+            // Sembunyikan area soal dan navigasi
+            questionArea.classList.add('hidden');
+            navigationArea.classList.add('hidden');
+            
+            // Tampilkan area hasil
+            resultsArea.classList.remove('hidden');
+
+            // Tampilkan skor akhir
+            document.getElementById('final-score').textContent = `Skor Anda: ${score} dari ${totalQuestions}`;
+            
+            // Atur warna skor berdasarkan performa
+            const finalScoreElement = document.getElementById('final-score');
+            if (score / totalQuestions >= 0.8) {
+                finalScoreElement.style.color = '#10b981'; // Hijau (Sangat Baik)
+            } else if (score / totalQuestions >= 0.5) {
+                finalScoreElement.style.color = '#f59e0b'; // Kuning/Oranye (Baik)
+            } else {
+                finalScoreElement.style.color = '#ef4444'; // Merah (Perlu Latihan)
+            }
+
+            // Tambahkan animasi fade-in untuk hasil
+            quizContainer.classList.remove('fade-out');
+            quizContainer.classList.add('fade-in');
+        }
+
+        // Memulai kuis saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuestion(currentQuestionIndex);
+        });
+
+    </script>
+
+</body>
+</html>
